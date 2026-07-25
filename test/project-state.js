@@ -38,12 +38,12 @@ assert.strictEqual(merged.session, working, 'active presentation remains attache
 assert.strictEqual(merged.updatedAt, 300, 'the catalog can still rank by most recent activity');
 
 const sharedWorking = {
-  key: 'desktop:c:\\demo', label: 'demo', current: true, updatedAt: 100, session: working,
+  key: 'vscode:codex', label: 'VS Code', current: true, updatedAt: 100, session: working,
 };
 const sharedCompleted = {
-  key: 'desktop:c:\\demo', label: 'demo', current: true, updatedAt: 220, session: newerCompletion,
+  key: 'vscode:codex', label: 'VS Code', current: true, updatedAt: 220, session: newerCompletion,
 };
 assert.strictEqual(state.mergeTarget(sharedWorking, sharedCompleted).session, newerCompletion,
-  'a project merge must surface its latest completed turn instead of lagging on the old active turn');
+  'the deliberately shared VS Code cat must surface its latest completed turn instead of lagging on the old active turn');
 
 console.log('project state: ok');

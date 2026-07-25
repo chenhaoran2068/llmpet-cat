@@ -1,10 +1,10 @@
 'use strict';
 
-// Browser-safe, dependency-free project-state reducer.  One workstation can
-// intentionally represent several sessions (all VS Code conversations, or
-// several Codex conversations inside the same project).  The visual cat must
-// therefore be selected from the most meaningful *current* session, rather
-// than from whichever transcript happened to be written most recently.
+// Browser-safe, dependency-free target-state reducer. One workstation normally
+// represents one live task. VS Code is the only deliberate shared target,
+// because it does not expose a reliable chat-thread identity to this app. Its
+// visual cat must therefore use the most meaningful *current* session rather
+// than whichever transcript happened to be written most recently.
 (function exposeProjectState(root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;

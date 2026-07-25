@@ -22,13 +22,17 @@ assert.strictEqual(restored.buildSnapshot().sessions[0].updatedAt, 12345, 'histo
 
 const workspace = 'C:\\demo';
 const vscode = workTargetFor({ cwd: workspace, originator: 'codex_vscode' });
-const desktop = workTargetFor({ cwd: workspace, originator: 'Codex Desktop', sessionSource: 'vscode', threadSource: 'user' });
-const cli = workTargetFor({ cwd: workspace, originator: 'Codex CLI' });
+const desktop = workTargetFor({ id: 'desktop-task-a', cwd: workspace, originator: 'Codex Desktop', sessionSource: 'vscode', threadSource: 'user', sessionTitle: '整理任务 A' });
+const desktopSibling = workTargetFor({ id: 'desktop-task-b', cwd: workspace, originator: 'Codex Desktop', sessionSource: 'vscode', threadSource: 'user', sessionTitle: '整理任务 B' });
+const cli = workTargetFor({ id: 'cli-task-a', cwd: workspace, originator: 'Codex CLI' });
+const cliSibling = workTargetFor({ id: 'cli-task-b', cwd: workspace, originator: 'Codex CLI' });
 const kimiDesktop = workTargetFor({ id: 'kimi-desktop:conversation-a', originator: 'Kimi Desktop', sessionSource: 'kimi-desktop', threadSource: 'desktop', sessionTitle: 'Kimi Desktop 对话 abc123' });
 const vscodeOtherWindow = workTargetFor({ cwd: 'C:\\another-project', originator: 'codex_vscode' });
 assert.strictEqual(vscode.key, 'vscode:codex');
-assert.strictEqual(desktop.key, 'desktop:c:\\demo');
-assert.strictEqual(cli.key, 'cli:c:\\demo');
+assert.strictEqual(desktop.key, 'desktop:task:desktop-task-a');
+assert.strictEqual(desktop.label, '整理任务 A');
+assert.notStrictEqual(desktop.key, desktopSibling.key, 'parallel Codex Desktop tasks in one workspace need separate cats');
+assert.notStrictEqual(cli.key, cliSibling.key, 'parallel CLI tasks in one workspace need separate cats');
 assert.strictEqual(kimiDesktop.source, 'kimi-desktop');
 assert.strictEqual(kimiDesktop.project, 'Kimi Desktop 对话 abc123');
 assert.strictEqual(vscodeOtherWindow.key, vscode.key, 'all VS Code windows must share one desktop-pet target');
