@@ -450,6 +450,7 @@ function targetCatalog(sessions, knownProjects = currentStats.knownProjects || [
       label: targetLabelOf(session),
       project: String(session.project || '').trim(),
       projectPath: String(session.projectPath || '').trim(),
+      sessionId: String(session.sessionId || session.id || '').trim(),
       updatedAt: Number(session.updatedAt || 0),
       session: { ...session },
       current: Boolean(current),
@@ -949,6 +950,7 @@ function openOfficeMenu(event, station, target, targets) {
     if (!target) return showOfficeCallout(station.targetKey, '未打开对应软件', '这只猫猫还没有绑定软件。', 4500);
     const result = await window.pet.focusWorkTarget({
       source: target.source, project: target.project, projectPath: target.projectPath,
+      sessionId: target.sessionId,
     });
     if (!result?.ok) showOfficeCallout(station.targetKey, '未打开对应软件', result?.reason || '未找到对应的软件窗口。', 4500);
   });

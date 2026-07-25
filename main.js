@@ -615,6 +615,17 @@ function focusWorkTarget(target = {}) {
   const source = ['vscode', 'desktop', 'cli', 'kimi-desktop'].includes(target.source) ? target.source : '';
   const project = String(target.project || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 120);
   const projectPath = String(target.projectPath || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 360);
+  const sessionId = String(target.sessionId || target.taskId || '').trim();
+  // Codex Desktop exposes its local technical thread id in the rollout's
+  // session metadata. The official codex:// deep link accepts that exact id,
+  // so this is the one route that can reopen a particular task conversation
+  // instead of merely bringing the whole application to the foreground.
+  if (source === 'desktop' && /^[a-z0-9][a-z0-9._-]{7,180}$/i.test(sessionId)) {
+    const threadUrl = `codex://threads/${encodeURIComponent(sessionId)}`;
+    return shell.openExternal(threadUrl)
+      .then(() => ({ ok: true, exact: true, opened: 'codex-thread' }))
+      .catch(() => ({ ok: false, reason: '未能打开这条 Codex 任务对话。' }));
+  }
   if (process.platform !== 'win32') return Promise.resolve({ ok: false, reason: '此平台暂不支持窗口唤回。' });
   if (!source) return Promise.resolve({ ok: false, reason: '这个工位尚未绑定可唤回的工作目标。' });
   if (!project && !projectPath) return Promise.resolve({ ok: false, reason: '这个工位缺少项目位置，未尝试跳转。' });
