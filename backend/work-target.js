@@ -23,11 +23,21 @@ function workTargetFor(record = {}) {
   const source = workTargetSource(record);
   const projectPath = String(record.cwd || record.projectPath || '').trim();
   const project = path.basename(projectPath) || String(record.project || record.sessionTitle || '').trim() || 'Codex';
+  const taskId = String(record.id || record.sessionId || record.session_id || '').trim();
+  const task = String(record.sessionTitle || record.taskTitle || record.project || '').trim() || project;
+  // A desk belongs to one live task, not merely to the folder it happens to
+  // use. Codex Desktop, CLI and Kimi Desktop all provide a stable session id,
+  // so parallel tasks in the same workspace each receive their own cat.
+  // VS Code remains the one deliberate exception: the extension does not
+  // expose a trustworthy conversation id for window targeting, so splitting
+  // it would produce cats that cannot be safely matched back to a chat.
   const key = source === 'vscode'
     ? 'vscode:codex'
-    : `${source}:${(projectPath || String(record.id || project)).toLowerCase()}`;
+    : taskId
+      ? `${source}:task:${taskId.toLowerCase()}`
+      : `${source}:project:${(projectPath || project).toLowerCase()}`;
   const sourceLabel = { vscode: 'VS Code', desktop: 'Codex Desktop', cli: 'Codex CLI', 'kimi-desktop': 'Kimi Desktop' }[source];
-  return { key, source, project, projectPath, label: `${project} — ${sourceLabel}` };
+  return { key, source, project, projectPath, taskId, task, sourceLabel, label: task };
 }
 
 module.exports = { workTargetSource, workTargetFor };

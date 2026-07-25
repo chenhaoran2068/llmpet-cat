@@ -432,9 +432,10 @@ function newWorkstationId() {
   return `station-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-// A work target is a precise source/project pair.  A workstation owns its
-// cat identity and can later be rebound to another target without changing
-// the cat itself.
+// A work target is normally one precise live task. A workstation owns its cat
+// identity and can later be rebound to another target without changing the
+// cat itself. VS Code is the only intentionally shared target because its
+// individual plugin conversations cannot yet be reliably identified.
 function targetCatalog(sessions, knownProjects = currentStats.knownProjects || []) {
   const targets = new Map();
   function add(session, current) {
