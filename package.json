@@ -1,6 +1,6 @@
 {
   "name": "llmpet-cat",
-  "version": "0.10.61",
+  "version": "0.10.63",
   "description": "陪你使用 Codex 的猫猫桌宠",
   "main": "main.js",
   "license": "MIT",
@@ -13,7 +13,7 @@
     "package:mac:arm64": "electron-builder --mac --arm64 --publish never",
     "package:mac:x64": "electron-builder --mac --x64 --publish never",
     "package:mac:universal": "electron-builder --mac --universal --publish never",
-    "test": "node test/core.js && node test/codex-watcher.js && node test/kimi-desktop-watcher.js && node test/project-state.js && node test/work-source-presence.js && node test/window-placement.js && node test/office-motion-assets.js && node test/office-layout.js && node test/office-management-sync.js && node test/high-frame-actions.js && node test/office-open-target.js && node test/preferences-removed.js"
+    "test": "node test/core.js && node test/codex-watcher.js && node test/kimi-desktop-watcher.js && node test/project-state.js && node test/desktop-continuation.js && node test/work-source-presence.js && node test/window-placement.js && node test/office-motion-assets.js && node test/office-layout.js && node test/office-management-sync.js && node test/high-frame-actions.js && node test/office-open-target.js && node test/preferences-removed.js"
   },
   "devDependencies": {
     "electron": "^33.2.0",
@@ -35,6 +35,7 @@
       "backend/codex-watcher.js",
       "backend/kimi-desktop-watcher.js",
       "backend/work-target.js",
+      "backend/desktop-continuation.js",
       "backend/work-source-presence.js",
       "backend/window-placement.js",
       "backend/log.js",

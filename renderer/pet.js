@@ -535,6 +535,10 @@ function ensureWorkstationsForTargets(targets) {
   return stations;
 }
 
+function liveWorkstationsForTargets(stations, targets) {
+  return projectState.canonicalStationsForTargets(stations, [...targets.keys()]);
+}
+
 function normalizeWorkstationIdentities(stations, targets = null) {
   const used = new Set();
   let changed = false;
@@ -700,8 +704,9 @@ let lastOfficeManagementSignature = '';
 function syncOfficeManagement(sessions = currentStats.sessions || []) {
   const targets = renderTargetCatalog(sessions);
   const stations = normalizeWorkstationIdentities(ensureWorkstationsForTargets(targets), targets);
+  const liveStations = liveWorkstationsForTargets(stations, targets);
   const payload = {
-    stations: stations.filter((station) => targets.has(station.targetKey)).map((station) => ({
+    stations: liveStations.map((station) => ({
       id: station.id,
       label: workstationName(station, targets.get(station.targetKey)),
       targetLabel: targets.get(station.targetKey)?.label || '未绑定工作目标',
@@ -982,7 +987,10 @@ function renderOfficeBoard(sessions) {
   expireOfficeCallouts();
   const targets = renderTargetCatalog(sessions);
   const stations = normalizeWorkstationIdentities(ensureWorkstationsForTargets(targets), targets);
-  const desks = stations
+  // Build the visible room from target rank rather than historical storage
+  // order.  A new active task therefore cannot be pushed below five stale or
+  // duplicate saved station records.
+  const desks = liveWorkstationsForTargets(stations, targets)
     .filter((station) => station.visible !== false)
     .map((station) => {
       const target = targets.get(station.targetKey);

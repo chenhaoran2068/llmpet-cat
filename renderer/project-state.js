@@ -85,5 +85,26 @@
     };
   }
 
-  return { eventName, presentationPriority, choosePresentation, isBusy, mergeTarget };
+  // Workstation preferences are persisted across many days, while the office
+  // itself is a short, live list.  Old builds could leave two saved stations
+  // pointing at the same task.  Rendering in storage order then let those
+  // duplicates consume the five visible slots and a newly-created task cat
+  // could be missing even though the watcher had already detected it.
+  //
+  // Keep one stable station per live target, but order the result from the
+  // freshly ranked target catalogue.  This preserves a user's name/identity
+  // choice while making a newly active task appear immediately.
+  function canonicalStationsForTargets(stations = [], targetKeys = []) {
+    const firstByTarget = new Map();
+    for (const station of Array.isArray(stations) ? stations : []) {
+      const key = String(station?.targetKey || '');
+      if (!key || firstByTarget.has(key)) continue;
+      firstByTarget.set(key, station);
+    }
+    return (Array.isArray(targetKeys) ? targetKeys : [])
+      .map((key) => firstByTarget.get(String(key)))
+      .filter(Boolean);
+  }
+
+  return { eventName, presentationPriority, choosePresentation, isBusy, mergeTarget, canonicalStationsForTargets };
 }));

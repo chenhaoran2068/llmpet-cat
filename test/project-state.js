@@ -46,4 +46,13 @@ const sharedCompleted = {
 assert.strictEqual(state.mergeTarget(sharedWorking, sharedCompleted).session, newerCompletion,
   'the deliberately shared VS Code cat must surface its latest completed turn instead of lagging on the old active turn');
 
+const orderedStations = state.canonicalStationsForTargets([
+  { id: 'old-a', targetKey: 'desktop:task:a', visible: true },
+  { id: 'duplicate-a', targetKey: 'desktop:task:a', visible: true },
+  { id: 'old-vscode', targetKey: 'vscode:codex', visible: true },
+  { id: 'new-task', targetKey: 'desktop:task:new', visible: true },
+], ['desktop:task:new', 'desktop:task:a', 'vscode:codex']);
+assert.deepStrictEqual(orderedStations.map((station) => station.id), ['new-task', 'old-a', 'old-vscode'],
+  'a newly ranked live task must appear before stale saved order and duplicate station bindings');
+
 console.log('project state: ok');
