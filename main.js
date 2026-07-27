@@ -9,6 +9,7 @@ const { createCore } = require('./backend/core');
 const { createCodexWatcher } = require('./backend/codex-watcher');
 const { createKimiDesktopWatcher } = require('./backend/kimi-desktop-watcher');
 const { workTargetFor } = require('./backend/work-target');
+const { sessionIdOf, shouldClaimDesktopContinuation, asDesktopContinuation } = require('./backend/desktop-continuation');
 const { normalizeWorkSourcePresence, isWorkSourceAvailable } = require('./backend/work-source-presence');
 const { bottomRightInWorkArea, resizeBoundsInWorkArea } = require('./backend/window-placement');
 
@@ -59,6 +60,9 @@ let fullscreenHidden = false;
 let fullscreenProbeBusy = false;
 let lastCodexWindowPid = 0;
 let lastCodexWindowAt = 0;
+let lastForegroundWorkSource = '';
+let lastForegroundWorkAt = 0;
+const desktopContinuationSessions = new Map();
 let officeManagement = [];
 let officeTargets = [];
 // Start optimistic so the first render never flashes all cats away while the
@@ -89,11 +93,48 @@ function send(channel, payload) {
   if (win && !win.isDestroyed() && win.webContents) win.webContents.send(channel, payload);
 }
 
+function pruneDesktopContinuations(sessions = []) {
+  const alive = new Set(sessions.map((session) => sessionIdOf(session)).filter(Boolean));
+  for (const sessionId of desktopContinuationSessions.keys()) {
+    if (!alive.has(sessionId)) desktopContinuationSessions.delete(sessionId);
+  }
+}
+
+function effectiveWorkTargetFor(session = {}) {
+  const target = workTargetFor(session);
+  const sessionId = sessionIdOf(session);
+  const claimed = Boolean(sessionId && desktopContinuationSessions.get(sessionId));
+  const shouldClaim = shouldClaimDesktopContinuation(session, target, {
+    claimed,
+    desktopAvailable: isWorkSourceAvailable(workSourcePresence, 'desktop'),
+    vscodeAvailable: isWorkSourceAvailable(workSourcePresence, 'vscode'),
+    foregroundSource: lastForegroundWorkSource,
+    foregroundAgeMs: Date.now() - lastForegroundWorkAt,
+  });
+  if (shouldClaim && sessionId) desktopContinuationSessions.set(sessionId, true);
+  return shouldClaim ? asDesktopContinuation(target, session) : target;
+}
+
+function updateDesktopContinuationClaim(activity) {
+  if (activity?.event !== 'UserPromptSubmit' || !activity.session) return;
+  const session = activity.session;
+  const target = workTargetFor(session);
+  const sessionId = sessionIdOf(session);
+  if (target.source !== 'vscode' || !sessionId) return;
+  const foregroundIsFresh = Date.now() - lastForegroundWorkAt <= 15 * 1000;
+  // A fresh typed prompt is the clearest local evidence of which client is
+  // continuing this originally-VS-Code thread. A later VS Code prompt hands
+  // it back to the single shared VS Code cat.
+  if (foregroundIsFresh && lastForegroundWorkSource === 'desktop') desktopContinuationSessions.set(sessionId, true);
+  else if (foregroundIsFresh && lastForegroundWorkSource === 'vscode') desktopContinuationSessions.delete(sessionId);
+}
+
 function stats() {
   const snap = core ? core.buildSnapshot() : { sessions: [], active: null, ts: Date.now() };
+  pruneDesktopContinuations(snap.sessions);
   return {
     sessions: snap.sessions.map((s) => {
-      const target = workTargetFor(s);
+      const target = effectiveWorkTargetFor(s);
       return {
       sessionId: s.id,
       project: target.project,
@@ -160,7 +201,7 @@ function scheduleStats(delay = 30) {
 function hasActiveCodexWork() {
   const snap = core ? core.buildSnapshot() : { sessions: [] };
   return snap.sessions.some((s) => (s.state === 'working' || s.state === 'thinking')
-    && isWorkSourceAvailable(workSourcePresence, workTargetFor(s).source));
+    && isWorkSourceAvailable(workSourcePresence, effectiveWorkTargetFor(s).source));
 }
 
 function isUserWorking() {
@@ -337,7 +378,7 @@ function startBreakWatch() {
 function activityEvents(act) {
   const s = act.session;
   if (!s) return [];
-  const target = workTargetFor(s);
+  const target = effectiveWorkTargetFor(s);
   const project = target.project;
   if (act.event === 'SessionStart') return [{ kind: 'greet', project, target }];
   if (act.event === 'UserPromptSubmit') {
@@ -483,6 +524,7 @@ function createTray() {
 function bootCore() {
   core = createCore({
     onActivity: (act) => {
+      updateDesktopContinuationClaim(act);
       lastCodexActivityAt = Date.now();
       munchFiredForIdle = false;
       if (munchActive || munchWarningActive) stopMunch('Codex activity');
@@ -581,6 +623,12 @@ function startWorkWindowWatch() {
         if (/^(code|codex|windowsterminal|powershell|pwsh|cmd)$/i.test(String(data.name || ''))) {
           lastCodexWindowPid = Number(data.pid) || 0;
           lastCodexWindowAt = Date.now();
+          lastForegroundWorkSource = String(data.name).toLowerCase() === 'code'
+            ? 'vscode'
+            : String(data.name).toLowerCase() === 'codex'
+              ? 'desktop'
+              : 'cli';
+          lastForegroundWorkAt = lastCodexWindowAt;
         }
       } catch {}
     });
